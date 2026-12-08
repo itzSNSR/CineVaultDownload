@@ -7,19 +7,58 @@
   'use strict';
 
   // ── Guards ────────────────────────────────────────────────────────────────
-  var IS_TOUCH = !!(
-    'ontouchstart' in window ||
-    (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
-    (window.DocumentTouch && document instanceof DocumentTouch)
-  );
+  // Detect actual mouse/pen events rather than disabling hybrid touch laptops.
   var REDUCE = !!(
     window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 
-  if (IS_TOUCH || REDUCE) {
+  if (REDUCE) {
     document.documentElement.classList.add('no-custom-cursor');
     return;
+  }
+
+  // CSS glass fallback: works without WebGL, never intercepts clicks.
+  // Keep the native pointer in this mode for precise interaction.
+  var fallbackStarted = false;
+  function startFallback() {
+    if (fallbackStarted || REDUCE) return;
+    fallbackStarted = true;
+    document.documentElement.classList.remove('has-webgl2-cursor');
+    document.documentElement.classList.add('no-custom-cursor');
+    var bubble = document.createElement('div');
+    bubble.id = 'cv-glass-cursor-fallback';
+    bubble.setAttribute('aria-hidden', 'true');
+    bubble.style.cssText = 'position:fixed;left:0;top:0;width:76px;height:76px;' +
+      'box-sizing:border-box;border-radius:50%;pointer-events:none;z-index:2147483647;' +
+      'border:1px solid rgba(231,216,255,.55);' +
+      'background:radial-gradient(circle at 27% 22%,rgba(255,255,255,.32),transparent 37%),' +
+      'radial-gradient(circle at 65% 70%,transparent 45%,rgba(160,111,255,.23) 100%);' +
+      'box-shadow:inset 0 0 12px rgba(203,173,255,.3),0 5px 18px rgba(0,0,0,.25);' +
+      'backdrop-filter:blur(1px) saturate(1.3);-webkit-backdrop-filter:blur(1px) saturate(1.3);' +
+      'visibility:hidden;will-change:transform;';
+    document.body.appendChild(bubble);
+    var x = 0, y = 0, scale = 1;
+    function render() {
+      bubble.style.transform = 'translate3d(' + (x - 38) + 'px,' + (y - 38) + 'px,0) scale(' + scale + ')';
+    }
+    function hide() { bubble.style.visibility = 'hidden'; scale = 1; }
+    function move(e) {
+      if (e.pointerType === 'touch') { hide(); return; }
+      x = e.clientX; y = e.clientY;
+      bubble.style.visibility = 'visible';
+      render();
+    }
+    window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch') { hide(); return; }
+      scale = 0.84; move(e);
+    }, { passive: true });
+    window.addEventListener('pointerup', function () { scale = 1; render(); }, { passive: true });
+    window.addEventListener('pointercancel', hide, { passive: true });
+    window.addEventListener('pointerout', function (e) { if (!e.relatedTarget) hide(); }, { passive: true });
+    window.addEventListener('blur', hide);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) hide(); });
   }
 
   // ── Shaders from StarKnightt/liquid-glass ──────────────────────────────────
@@ -106,11 +145,11 @@
     float Rw = R * (1.0 + wob);
     float d = r - Rw;
     float aa = 1.5 * uDpr;
-    float inside = smoothstep(aa, -aa, d);
+    float inside = (1.0 - smoothstep(-aa, aa, d));
 
     // Soft drop shadow under the lens
     vec2 shq = frag - (lensC - vec2(0.0, R * 0.22));
-    float shadow = smoothstep(R * 1.35, R * 0.55, length(shq)) * 0.22 * (1.0 - inside);
+    float shadow = (1.0 - smoothstep(R * 0.55, R * 1.35, length(shq))) * 0.22 * (1.0 - inside);
 
     // Outside the lens: shadow or ripple caustics, else 100% transparent
     if (inside <= 0.0) {
@@ -174,7 +213,7 @@
     vec3 fresnelCol = vec3(0.70, 0.60, 0.98) * fres * (0.35 + uHover * 0.20);
 
     // Meniscus boundary rim line
-    float rimLine = smoothstep(aa * 2.2, 0.0, abs(d)) * (0.32 + uHover * 0.15);
+    float rimLine = (1.0 - smoothstep(0.0, aa * 2.2, abs(d))) * (0.32 + uHover * 0.15);
     vec3 rimCol = vec3(0.95, 0.90, 1.0) * rimLine;
 
     // Combine glass optics
@@ -448,33 +487,41 @@
     // Fullscreen fixed overlay canvas
     var canvas = document.createElement('canvas');
     canvas.id = 'cv-liquid-glass-cursor';
+    canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText =
       'position:fixed;top:0;left:0;width:100vw;height:100vh;' +
-      'pointer-events:none;z-index:2147483647;will-change:transform;';
-    document.documentElement.appendChild(canvas);
+      'pointer-events:none;z-index:2147483647;visibility:hidden;will-change:transform;';
+    document.body.appendChild(canvas);
+    var failed = false;
+    function fail() {
+      if (failed) return;
+      failed = true;
+      if (raf) cancelAnimationFrame(raf);
+      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      document.documentElement.classList.remove('has-webgl2-cursor');
+      startFallback();
+    }
+    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); fail(); });
 
     var gl = canvas.getContext('webgl2', {
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
+      preserveDrawingBuffer: true, // Keep the last rendered bubble visible while idle.
       depth: false,
       stencil: false,
       powerPreference: 'high-performance',
     });
 
     if (!gl) {
-      console.warn('LiquidGlass: WebGL2 not supported, falling back to default cursor.');
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-      document.documentElement.classList.add('no-custom-cursor');
+      console.warn('LiquidGlass: WebGL2 unavailable; using CSS glass fallback.');
+      fail();
       return;
     }
 
-    document.documentElement.classList.add('has-webgl2-cursor');
-
     var program = createProgram(gl, VERT, FRAG);
     if (!program) {
-      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-      document.documentElement.classList.add('no-custom-cursor');
+      fail();
       return;
     }
 
@@ -532,6 +579,7 @@
     }
 
     function resize() {
+      if (failed) return;
       DPR = Math.min(window.devicePixelRatio || 1, 2);
       var w = window.innerWidth || 1;
       var h = window.innerHeight || 1;
@@ -541,13 +589,16 @@
       paintPageToCanvas(pageCanvas, w, h, DPR);
       textureDirty = true;
       uploadPageTexture();
+      if (pointerActive) wakeUp();
     }
 
     resize();
     window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('scroll', function () {
+      if (failed) return;
       paintPageToCanvas(pageCanvas, window.innerWidth, window.innerHeight, DPR);
       textureDirty = true;
+      if (pointerActive) wakeUp();
     }, { passive: true });
 
     // ── Simulation State (StarKnightt spring physics) ───────────────────────
@@ -585,6 +636,10 @@
 
     // ── Pointer Event Listeners ─────────────────────────────────────────────
     function onMove(e) {
+      if (failed) return;
+      if (e.pointerType === 'touch') { onLeave(); return; }
+      canvas.style.visibility = 'visible';
+      document.documentElement.classList.add('has-webgl2-cursor');
       var coords = toGl(e.clientX, e.clientY);
       tx = coords[0];
       ty = coords[1];
@@ -603,6 +658,9 @@
     }
 
     function onDown(e) {
+      if (failed) return;
+      if (e.pointerType === 'touch') { onLeave(); return; }
+      onMove(e);
       var coords = toGl(e.clientX, e.clientY);
       tx = coords[0];
       ty = coords[1];
@@ -618,15 +676,25 @@
     }
 
     function onLeave() {
+      if (failed) return;
       pointerActive = false;
+      canvas.style.visibility = 'hidden';
+      document.documentElement.classList.remove('has-webgl2-cursor');
+      if (raf) cancelAnimationFrame(raf);
+      isRunning = false;
     }
 
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
-    window.addEventListener('pointerleave', onLeave, { passive: true });
+    window.addEventListener('pointerout', function (e) { if (!e.relatedTarget) onLeave(); }, { passive: true });
+    window.addEventListener('pointercancel', onLeave, { passive: true });
+    window.addEventListener('blur', onLeave);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) onLeave(); });
 
     // ── Frame Loop ──────────────────────────────────────────────────────────
     function frame() {
+      if (failed || !pointerActive) { isRunning = false; return; }
+      if (gl.isContextLost()) { fail(); return; }
       var now = performance.now() / 1000;
       var dt = Math.min(Math.max(now - prev, 0.001), 0.05);
       prev = now;
@@ -707,19 +775,29 @@
         return;
       }
 
-      raf = requestAnimationFrame(frame);
+      raf = requestAnimationFrame(safeFrame);
     }
 
     function wakeUp() {
-      if (isRunning) return;
+      if (failed || !pointerActive || isRunning) return;
       isRunning = true;
       prev = performance.now() / 1000;
-      raf = requestAnimationFrame(frame);
+      raf = requestAnimationFrame(safeFrame);
     }
 
-    wakeUp();
+    function safeFrame() {
+      try { frame(); } catch (e) { console.warn('LiquidGlass render failed:', e); fail(); }
+    }
   }
 
-  if (document.readyState === 'complete') start();
-  else window.addEventListener('load', start, { passive: true });
+  function safeStart() {
+    try { start(); } catch (e) {
+      console.warn('LiquidGlass initialization failed:', e);
+      var canvas = document.getElementById('cv-liquid-glass-cursor');
+      if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      startFallback();
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', safeStart, { once: true });
+  else safeStart();
 })();
