@@ -13,19 +13,18 @@
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 
-  if (REDUCE) {
-    document.documentElement.classList.add('no-custom-cursor');
-    return;
-  }
+  // Reduced motion still permits a stationary, directly tracked glass indicator.
+  // Suppress spring lag, ripple and press animation rather than hiding it.
 
   // CSS glass fallback: works without WebGL, never intercepts clicks.
   // Keep the native pointer in this mode for precise interaction.
   var fallbackStarted = false;
   function startFallback() {
-    if (fallbackStarted || REDUCE) return;
+    if (fallbackStarted) return;
     fallbackStarted = true;
     document.documentElement.classList.remove('has-webgl2-cursor');
     document.documentElement.classList.add('no-custom-cursor');
+    document.documentElement.dataset.cursorMode = REDUCE ? 'reduced-motion-glass' : 'css-glass';
     var bubble = document.createElement('div');
     bubble.id = 'cv-glass-cursor-fallback';
     bubble.setAttribute('aria-hidden', 'true');
@@ -52,7 +51,7 @@
     window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'touch') { hide(); return; }
-      scale = 0.84; move(e);
+      scale = REDUCE ? 1 : 0.84; move(e);
     }, { passive: true });
     window.addEventListener('pointerup', function () { scale = 1; render(); }, { passive: true });
     window.addEventListener('pointercancel', hide, { passive: true });
@@ -493,6 +492,7 @@
       'pointer-events:none;z-index:2147483647;visibility:hidden;will-change:transform;';
     document.body.appendChild(canvas);
     var failed = false;
+    var verifiedFrame = false;
     function fail() {
       if (failed) return;
       failed = true;
@@ -770,6 +770,28 @@
 
       gl.drawArrays(gl.TRIANGLES, 0, 3);
 
+      // A context can exist but fail to produce a visible lens. Verify its
+      // first actual frame once, then keep the ordinary fast render loop.
+      if (!verifiedFrame && tx > 2 && ty > 2 && tx < canvas.width - 2 && ty < canvas.height - 2) {
+        var rgba = new Uint8Array(4);
+        gl.readPixels(Math.max(0, Math.min(canvas.width - 1, Math.floor(px))),
+          Math.max(0, Math.min(canvas.height - 1, Math.floor(py))), 1, 1,
+          gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+        if (gl.getError() !== gl.NO_ERROR || rgba[3] < 16) {
+          console.warn('LiquidGlass: no visible WebGL lens; using CSS fallback.');
+          var lastX = tx / DPR, lastY = window.innerHeight - ty / DPR;
+          fail();
+          var fallback = document.getElementById('cv-glass-cursor-fallback');
+          if (fallback) {
+            fallback.style.visibility = 'visible';
+            fallback.style.transform = 'translate3d(' + (lastX - 38) + 'px,' + (lastY - 38) + 'px,0)';
+          }
+          return;
+        }
+        verifiedFrame = true;
+        document.documentElement.dataset.cursorMode = 'webgl-glass';
+      }
+
       if (!isMoving && !hasRipples && !isPressing && !isWobbling && now - lastMove > 1.5) {
         isRunning = false;
         return;
@@ -791,6 +813,7 @@
   }
 
   function safeStart() {
+    if (REDUCE) { startFallback(); return; }
     try { start(); } catch (e) {
       console.warn('LiquidGlass initialization failed:', e);
       var canvas = document.getElementById('cv-liquid-glass-cursor');
