@@ -3,7 +3,7 @@
   'use strict';
 
   var REPO = 'https://github.com/itzSNSR/CineVault';
-  var APK_URL = REPO + '/releases/latest/download/CineVault.apk';
+  var APK_URL = REPO + '/releases/download/v5.1/CineVault-v5.1.apk';
   /* version.json is the app's own update manifest and stays authoritative. */
   var VERSION_SOURCES = [
     'https://raw.githubusercontent.com/itzSNSR/CineVault/main/version.json',
@@ -18,8 +18,7 @@
 
   setText(document.getElementById('year'), String(new Date().getFullYear()));
 
-  /* Every Android button resolves through GitHub's stable latest-release URL,
-     so publishing a new release needs no change here. */
+  /* Use the verified APK as a fallback; the update manifest supplies future release URLs. */
   var apkLinks = document.querySelectorAll('.apk-link');
   for (var i = 0; i < apkLinks.length; i++) {
     apkLinks[i].setAttribute('href', APK_URL);
@@ -170,9 +169,13 @@
     if (!manifest || typeof manifest.versionName !== 'string') return false;
     var version = manifest.versionName.trim().replace(/^v/i, '');
     if (!VERSION_PATTERN.test(version)) return false;
+    var downloadUrl = manifest.downloadUrl;
+    if (typeof downloadUrl !== 'string' ||
+        !/^https:\/\/github\.com\/itzSNSR\/CineVault\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.apk$/.test(downloadUrl)) return false;
     setText(versionPill, 'v' + version);
     setText(versionMeta, 'Latest release: v' + version + ' · ' + MIN_ANDROID);
     for (var k = 0; k < apkLinks.length; k++) {
+      apkLinks[k].setAttribute('href', downloadUrl);
       apkLinks[k].setAttribute('data-version', version);
     }
     return true;
