@@ -3,13 +3,8 @@
   'use strict';
 
   var REPO = 'https://github.com/itzSNSR/CineVault';
-  var APK_URL = REPO + '/releases/download/v5.1/CineVault-v5.1.apk';
-  /* version.json is the app's own update manifest and stays authoritative. */
-  var VERSION_SOURCES = [
-    'https://raw.githubusercontent.com/itzSNSR/CineVault/main/version.json',
-    'https://cdn.jsdelivr.net/gh/itzSNSR/CineVault@main/version.json'
-  ];
-  var VERSION_PATTERN = /^\d+(\.\d+){0,3}(-[0-9A-Za-z.\-]{1,16})?$/;
+  var RELEASE_PAGE = REPO + '/releases/latest';
+  var RELEASE_API = 'https://api.github.com/repos/itzSNSR/CineVault/releases/latest';
   var MIN_ANDROID = 'Android 7.0 or newer';
 
   function setText(el, text) {
@@ -18,10 +13,10 @@
 
   setText(document.getElementById('year'), String(new Date().getFullYear()));
 
-  /* Use the verified APK as a fallback; the update manifest supplies future release URLs. */
+  /* The stable release page is the primary path even if a direct asset URL fails. */
   var apkLinks = document.querySelectorAll('.apk-link');
   for (var i = 0; i < apkLinks.length; i++) {
-    apkLinks[i].setAttribute('href', APK_URL);
+    apkLinks[i].setAttribute('href', RELEASE_PAGE);
     apkLinks[i].setAttribute('rel', 'noopener noreferrer');
   }
 
@@ -160,67 +155,54 @@
     });
   }
 
-  /* Latest version from version.json; the static markup stays accurate if the
-     network, CORS or the manifest itself is unavailable. */
+  /* Resolve the published release, not a guessed tag or manifest URL.
+     Keep the release page as the main download route: API metadata alone cannot
+     prove a binary redirect is reachable from a visitor's network. */
   var versionPill = document.getElementById('hero-version');
   var versionMeta = document.getElementById('latest-version');
+  var directLink = document.getElementById('direct-apk');
 
-  function applyVersion(manifest) {
-    if (!manifest || typeof manifest.versionName !== 'string') return false;
-    var version = manifest.versionName.trim().replace(/^v/i, '');
-    if (!VERSION_PATTERN.test(version)) return false;
-    var downloadUrl = manifest.downloadUrl;
-    if (typeof downloadUrl !== 'string' ||
-        !/^https:\/\/github\.com\/itzSNSR\/CineVault\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.apk$/.test(downloadUrl)) return false;
+  function applyRelease(release) {
+    if (!release || release.draft || release.prerelease ||
+        typeof release.tag_name !== 'string' ||
+        !/^v?[0-9]+(?:\.[0-9]+){0,3}(?:[-.][0-9A-Za-z.-]+)?$/.test(release.tag_name)) return;
+    var version = release.tag_name.replace(/^v/i, '');
+    var tagPage = REPO + '/releases/tag/' + encodeURIComponent(release.tag_name);
     setText(versionPill, 'v' + version);
     setText(versionMeta, 'Latest release: v' + version + ' · ' + MIN_ANDROID);
     for (var k = 0; k < apkLinks.length; k++) {
-      apkLinks[k].setAttribute('href', downloadUrl);
-      apkLinks[k].setAttribute('data-version', version);
+      apkLinks[k].setAttribute('href', tagPage);
     }
-    return true;
-  }
-
-  function fetchManifest(url) {
-    return new Promise(function (resolve, reject) {
-      var settled = false;
-      var timer = setTimeout(function () {
-        if (settled) return;
-        settled = true;
-        reject(new Error('timeout'));
-      }, 7000);
-
-      fetch(url, { cache: 'no-store' })
-        .then(function (response) {
-          if (!response.ok) throw new Error('HTTP ' + response.status);
-          return response.json();
-        })
-        .then(function (data) {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          resolve(data);
-        })
-        .catch(function (error) {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          reject(error);
-        });
+    var assets = Array.isArray(release.assets) ? release.assets : [];
+    var apks = assets.filter(function (asset) {
+      return asset && asset.state === 'uploaded' && asset.size > 0 &&
+        typeof asset.name === 'string' && /\.apk$/i.test(asset.name) &&
+        typeof asset.browser_download_url === 'string' &&
+        asset.browser_download_url === REPO + '/releases/download/' +
+          encodeURIComponent(release.tag_name) + '/' + encodeURIComponent(asset.name);
     });
+    var preferred = apks.filter(function (asset) {
+      return /universal/i.test(asset.name) || asset.name.toLowerCase() === ('CineVault-v' + version + '.apk').toLowerCase();
+    });
+    var apk = preferred.length === 1 ? preferred[0] : (apks.length === 1 ? apks[0] : null);
+    if (directLink && apk) {
+      directLink.href = apk.browser_download_url;
+      directLink.hidden = false;
+      directLink.style.removeProperty('display');
+    }
   }
 
-  if (window.fetch && window.Promise) {
-    var trySource = function (index) {
-      if (index >= VERSION_SOURCES.length) return;
-      fetchManifest(VERSION_SOURCES[index])
-        .then(function (manifest) {
-          if (!applyVersion(manifest)) trySource(index + 1);
-        })
-        .catch(function () {
-          trySource(index + 1);
-        });
-    };
-    trySource(0);
+  if (window.fetch) {
+    var options = { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } };
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    if (controller) options.signal = controller.signal;
+    var timeout = setTimeout(function () { if (controller) controller.abort(); }, 5000);
+    fetch(RELEASE_API, options)
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (release) { clearTimeout(timeout); applyRelease(release); })
+      .catch(function () { clearTimeout(timeout); /* Static release links remain usable. */ });
   }
 })();
