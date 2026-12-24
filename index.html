@@ -30,6 +30,66 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Both previews share the same Android release. */
+    @property --accent { syntax:"<color>"; inherits:true; initial-value:#bd9aff }
+    @property --ink { syntax:"<color>"; inherits:true; initial-value:#8951ed }
+    :root { --accent:#bd9aff; --ink:#8951ed; transition:--accent .75s, --ink .75s }
+    :root.music { --accent:#56e8a4; --ink:#0ba86b }
+    .morph { display:inline-grid; vertical-align:baseline; text-align:left }
+    .morph>span { grid-area:1/1; transition:opacity .38s, transform .6s cubic-bezier(.2,.75,.25,1); color:var(--accent) }
+    .morph>span:last-child { opacity:0; transform:translateY(25%) }
+    .music .morph>span:first-child { opacity:0; transform:translateY(-25%) }
+    .music .morph>span:last-child { opacity:1; transform:none }
+    .hero h1 { font-size:clamp(58px,6.9vw,108px); white-space:nowrap; margin:24px 0 14px; color:white }
+    .hero-description { display:grid; line-height:1.65; color:#cbcbd4; margin-bottom:24px }
+    .hero-description span { grid-area:1/1; transition:opacity .4s,transform .5s }
+    .hero-description [aria-hidden=true] { opacity:0; transform:translateY(6px) }
+    .hero { background:#090a10 }
+    .hero-glow { background:radial-gradient(ellipse,color-mix(in srgb,var(--ink) 28%,transparent),transparent 70%) }
+    .hero-glow-one { right:-5% }
+    .hero-glow-two { opacity:.48 }
+    .eyebrow,.section-label,.feature-icon,.platform-icon,.tag-icon,.float-icon,.platform-link.apk-link,.check-glow,.label-spark { color:var(--accent) }
+    .gradient-text { background-image:linear-gradient(100deg,white,var(--accent) 75%) }
+    .btn.btn-primary,.btn.btn-nav { background:var(--accent); color:#0b0c11; border:0; box-shadow:0 6px 32px color-mix(in srgb,var(--ink) 24%,transparent) }
+    .btn.btn-primary:hover,.btn.btn-nav:hover { filter:brightness(1.1) }
+    .feature-icon,.platform-icon,.tag-icon,.float-icon,.release-pill { background:color-mix(in srgb,var(--ink) 16%,#101016); color:var(--accent) }
+    .music :is(.check-glow,.brand-icon,.orbit,.card-ambient,.experience-rings,.install-glow,.live-icon,.hero-stars) { filter:hue-rotate(-118deg) }
+    .modes { display:flex; align-items:center; gap:10px; margin-bottom:28px }
+    .modes[hidden] { display:none }
+    .switcher,.modes button { display:flex; align-items:center; border-radius:40px; color:#c2c2cd; background:transparent; border:1px solid transparent }
+    .switcher,.modes .cycle { padding:4px; background:#ffffff08; border-color:#ffffff21 }
+    .modes button { font:inherit; font-size:14px; font-weight:700; padding:0 20px; height:44px; gap:9px; cursor:pointer }
+    .modes button[aria-pressed=true] { color:var(--accent); background:color-mix(in srgb,var(--ink) 22%,#141419); border-color:color-mix(in srgb,var(--accent) 32%,transparent) }
+    .modes button:hover { color:white }
+    .modes .cycle { width:44px; justify-content:center }
+    .modes svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; width:18px; height:18px }
+    .cycle[hidden],.cycle.playing .play,.cycle:not(.playing) .pause { display:none }
+    .record { position:absolute; inset:29px 0 0; z-index:20; padding:14px 20px; background:linear-gradient(160deg,#143d34,#091f20 64%,#061214); color:#fff; opacity:0; transform:translateY(22px); transition:opacity .55s,transform .65s }
+    .music .record { opacity:1; transform:none }
+    .hero-art-caption { bottom:-42px; right:0; left:0; text-align:center }
+    .record header,.transport,.times { display:flex; align-items:center; justify-content:space-between }
+    .record header { font-size:14px; font-weight:800 }
+    .record em { color:var(--accent); font-style:normal }
+    .disc-art { display:block; width:100%; border-radius:16px; margin:24px 0; box-shadow:0 16px 36px #00130d77 }
+    .record strong { font-size:21px; letter-spacing:-.8px }
+    .record small,.times { display:block; color:#c0d4cd; font-size:11px; margin-top:5px }
+    .times { display:flex; font-size:9px }
+    .transport { justify-content:space-evenly; margin:16px 0; font-size:18px }
+    .transport b { display:grid; place-items:center; background:var(--accent); color:#061413; border-radius:50%; width:46px; height:46px }
+    .record footer { text-align:center; color:#d0efe3; font-size:11px; letter-spacing:1px }
+    @media(max-width:750px) {
+      .hero h1 { font-size:clamp(40px,14vw,78px) }
+      .hero-description { font-size:15px; max-width:410px }
+      .hero-copy { width:100% }
+      .modes { margin-bottom:20px }
+      .modes button { padding:0 13px; font-size:13px }
+      .hero-buttons .btn-secondary { display:none }
+      .hero-support { margin-top:17px }
+      .hero-art { margin-top:0 }
+    }
+    @media(prefers-reduced-motion:reduce) { :root,.morph>span,.hero-description span,.record { transition:none } }
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -40,7 +100,7 @@
           <span class="brand-icon">
             <img src="assets/cv-mark.svg" alt="" width="44" height="44" decoding="async" fetchpriority="high" />
           </span>
-          <span class="brand-word">Cine<span>Vault</span><small>BY SNSR</small></span>
+          <span class="brand-word">Cine<span class="morph"><span>Vault</span><span aria-hidden="true">Music</span></span><small>BY SNSR</small></span>
         </a>
         <nav class="desktop-nav" aria-label="Main navigation">
           <a href="#discover">Discover</a>
@@ -71,18 +131,28 @@
         <div class="hero-stars" aria-hidden="true"></div>
         <div class="container hero-inner">
           <div class="hero-copy">
-            <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span> THE CINEVAULT EXPERIENCE <span class="eyebrow-line" aria-hidden="true"></span> <span class="release-pill" id="hero-version" title="Latest CineVault release">v6.0</span></div>
-            <h1 id="hero-title">Every story.<br /><span class="gradient-text">One universe.</span></h1>
-            <p class="hero-description">Movies, series, anime and live TV, plus music, radio and podcasts — brought together in a beautifully simple cinematic experience. Your next watch or listen starts here.</p>
+            <div class="eyebrow"><span class="status-dot" aria-hidden="true"></span> ONE ANDROID APP <span class="eyebrow-line" aria-hidden="true"></span> <span class="release-pill" id="hero-version" title="Latest CineVault release">v6.0</span></div>
+            <h1 id="hero-title">Cine<span class="morph"><span>Vault</span><span aria-hidden="true">Music</span></span></h1>
+            <p class="hero-description">
+              <span>Watch movies, series, anime and live TV. Switch to CineMusic for songs, radio and podcasts in the same app.</span>
+              <span aria-hidden="true">Follow the lyrics, tune the six-band EQ or sing karaoke. Switch back to movies anytime in CineVault.</span>
+            </p>
+            <div class="modes" hidden>
+              <div class="switcher" role="group" aria-label="Preview app mode">
+                <button type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg>Movies</button>
+                <button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg>Music</button>
+              </div>
+              <button type="button" class="cycle" aria-label="Play slideshow"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 6v12m6-12v12"/><path class="play" d="M7 5l11 7-11 7z"/></svg></button>
+            </div>
             <div class="hero-buttons">
               <a class="btn btn-primary btn-big apk-link" href="https://github.com/itzSNSR/CineVault/releases/download/v6.0/CineVault-v6.0.apk">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 17v3h16v-3" /></svg>
                 Download for Android
                 <span class="btn-shine" aria-hidden="true"></span>
               </a>
-              <a class="btn btn-secondary btn-big" href="#discover">Explore CineVault</a>
+              <a class="btn btn-secondary btn-big" href="#discover">Explore features</a>
             </div>
-            <div class="hero-support"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 4.5 2M17 4.5 19.5 2M5 8h14M5 8v8a7 7 0 0 0 14 0V8" /><path d="M2 13h3m14 0h3M8 11v3m8-3v3"/></svg> Android 7.0+</span><i aria-hidden="true"></i><span>Free &amp; open source</span><i aria-hidden="true"></i><span>Direct from GitHub</span></div>
+            <div class="hero-support"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 4.5 2M17 4.5 19.5 2M5 8h14M5 8v8a7 7 0 0 0 14 0V8" /><path d="M2 13h3m14 0h3M8 11v3m8-3v3"/></svg> Android 7.0+</span><i aria-hidden="true"></i><span>No ads</span><i aria-hidden="true"></i><span>Direct from GitHub</span></div>
           </div>
           <div class="hero-art" role="img" aria-label="Stylized illustration of the CineVault Android app on a phone">
             <div class="orbit orbit-one" aria-hidden="true"></div><div class="orbit orbit-two" aria-hidden="true"></div>
@@ -91,6 +161,22 @@
               <div class="phone">
                 <div class="phone-screen">
                   <div class="phone-top"><span class="phone-time">9:41</span><span class="phone-camera"></span><span class="phone-status"><b></b><b></b><b></b></span></div>
+                  <div class="record">
+                    <header><span>⌄</span><span>Cine<em>Music</em></span><span>•••</span></header>
+                    <svg class="disc-art" viewBox="0 0 224 224">
+                      <defs><linearGradient id="sea" x2="0" y2="1"><stop stop-color="#64edbd"/><stop offset=".6" stop-color="#08827c"/><stop offset="1" stop-color="#062639"/></linearGradient></defs>
+                      <rect width="224" height="224" fill="url(#sea)"/>
+                      <circle cx="142" cy="87" r="53" fill="#fff1ac"/>
+                      <path fill="#06444b" d="M0 95 Q42 48 104 115 T224 86V224H0Z"/>
+                      <path d="M-8 95 Q40 48 104 115 T240 86" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 100 Q40 51 104 119 T240 92" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 105 Q40 54 104 123 T240 98" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 110 Q40 57 104 127 T240 104" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 115 Q40 60 104 131 T240 110" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 120 Q40 63 104 135 T240 116" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 125 Q40 66 104 139 T240 122" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 130 Q40 69 104 143 T240 128" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 135 Q40 72 104 147 T240 134" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 140 Q40 75 104 151 T240 140" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 145 Q40 78 104 155 T240 146" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 150 Q40 81 104 159 T240 152" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 155 Q40 84 104 163 T240 158" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 160 Q40 87 104 167 T240 164" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 165 Q40 90 104 171 T240 170" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 170 Q40 93 104 175 T240 176" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 175 Q40 96 104 179 T240 182" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 180 Q40 99 104 183 T240 188" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 185 Q40 102 104 187 T240 194" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 190 Q40 105 104 191 T240 200" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 195 Q40 108 104 195 T240 206" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 200 Q40 111 104 199 T240 212" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 205 Q40 114 104 203 T240 218" fill="none" stroke="#abffdd" stroke-width=".9"/><path d="M-8 210 Q40 117 104 207 T240 224" fill="none" stroke="#abffdd" stroke-width=".9"/>
+                      <text x="15" y="205" fill="white" font-size="13" letter-spacing="5">TIDELINES</text>
+                    </svg>
+                    <strong>After the Rain</strong><small>Tidelines</small>
+                    <svg viewBox="0 0 224 18" style="width:100%;margin-top:14px"><path d="M0 9H224" stroke="#ffffff50" stroke-width="2"/><path d="M0 9q5 -7 10 0t10 0t10 0t10 0t10 0t10 0t10 0" fill="none" stroke="#56e8a4" stroke-width="2"/><circle cx="70" cy="9" r="4" fill="white"/></svg>
+                    <div class="times"><span>1:08</span><span>3:38</span></div>
+                    <div class="transport"><span>◀◀</span><b>Ⅱ</b><span>▶▶</span></div>
+                    <footer>Lyrics　 ·　 Queue</footer>
+                  </div>
                   <div class="screen-header"><div class="screen-brand"><img src="assets/cv-mark.svg" alt="" width="21" height="21" loading="lazy" decoding="async" /> <strong>CineVault</strong></div><div class="screen-profile"></div></div>
                   <div class="screen-tabs"><span class="active">For you</span><span>Movies</span><span>Series</span><span>Anime</span></div>
                   <div class="screen-feature"><div class="scene-moon"></div><div class="scene-ridge ridge-back"></div><div class="scene-ridge ridge-front"></div><div class="feature-content"><span class="content-label">CINEVAULT ORIGINAL EXPERIENCE</span><strong>BEYOND<br />THE FRAME</strong><small>Discover stories worth staying for.</small><span class="screen-watch">▶ &nbsp; Explore</span></div></div>
@@ -108,7 +194,7 @@
 
       <section class="content-section overview-section" id="discover" aria-labelledby="discover-title">
         <div class="container">
-          <div class="section-topline"><span class="section-label"><span class="label-spark">✦</span> THE EXPERIENCE</span><span class="tiny-rule"></span> <span class="section-number">01 / 03</span></div>
+          <div class="section-topline"><span class="section-label"><span class="label-spark">✦</span> INSIDE CINEVAULT</span><span class="tiny-rule"></span> <span class="section-number">01 / 03</span></div>
           <div class="section-heading-row"><div><h2 id="discover-title">Entertainment,<br /><span class="muted-heading">without the clutter.</span></h2></div><p>From the first discovery to the final credits — or the last chorus — CineVault keeps the focus where it belongs: on what you love to watch and listen to.</p></div>
           <div class="experience-grid">
             <article class="experience-card experience-main"><div class="card-ambient"></div><div class="experience-content"><div class="card-kicker"><span class="mini-icon">✦</span> MADE FOR MOVIE NIGHTS</div><h3>A whole world<br />to explore.</h3><p>Find movies, series and anime with detailed pages, episodes, categories and a discovery-first home. Plus CineMusic for songs, radio and podcasts.</p><span class="card-accent-line"></span></div><div class="experience-rings"><span></span><span></span><span></span></div></article>
@@ -121,19 +207,19 @@
       <section class="content-section features-section" id="features" aria-labelledby="features-title">
         <div class="container">
           <div class="section-topline"><span class="section-label"><span class="label-spark">✦</span> BUILT FOR THE MOMENT</span><span class="tiny-rule"></span><span class="section-number">02 / 03</span></div>
-          <div class="features-heading"><h2 id="features-title">The little things.<br /><span class="gradient-text">Done beautifully.</span></h2><p>Simple on the surface. Thoughtful underneath.</p></div>
+          <div class="features-heading"><h2 id="features-title">What’s new in<br /><span class="gradient-text">CineVault 6.0</span></h2><p>Already using CineVault? Open Settings → Check for Update.</p></div>
           <div class="feature-grid">
-            <article class="feature"><div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5L12 2Z"/><path d="m19 18 1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2Z"/></svg></div><h3>Watch and listen</h3><p>Movies, series, anime and live TV, with CineMusic for songs, radio and podcasts.</p></article>
+            <article class="feature"><div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5L12 2Z"/><path d="m19 18 1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2Z"/></svg></div><h3>Meet CineMusic</h3><p>Play songs, live radio and podcasts. Follow synced lyrics or try karaoke.</p></article>
             <article class="feature"><div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16v4h16v-4M12 3v13m0 0 5-5m-5 5-5-5"/></svg></div><h3>Offline favorites</h3><p>Keep supported movies, songs and podcasts handy for moments without a connection.</p></article>
-            <article class="feature"><div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div><h3>Continue watching</h3><p>Return to titles you started, with a library built around your viewing and listening.</p></article>
-            <article class="feature"><div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8c4-4 12-4 16 0M7 11c3-3 7-3 10 0M10 14c1-1 3-1 4 0"/><circle cx="12" cy="18" r="1"/></svg></div><h3>Made for your screen</h3><p>Built in Kotlin and Jetpack Compose, with a cinematic purple glass style.</p></article>
+            <article class="feature"><div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div><h3>Seamless listening</h3><p>Blend songs with crossfade, discover tracks with Auto Queue and set a sleep timer.</p></article>
+            <article class="feature"><div class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8c4-4 12-4 16 0M7 11c3-3 7-3 10 0M10 14c1-1 3-1 4 0"/><circle cx="12" cy="18" r="1"/></svg></div><h3>Movie playback</h3><p>Check availability in MovieBox and switch audio languages in Castle.</p></article>
           </div>
         </div>
       </section>
 
       <section class="content-section platforms-section" id="platforms" aria-labelledby="platforms-title">
         <div class="container">
-          <div class="section-topline"><span class="section-label"><span class="label-spark">✦</span> WHERE TO WATCH</span><span class="tiny-rule"></span><span class="section-number">03 / 03</span></div>
+          <div class="section-topline"><span class="section-label"><span class="label-spark">✦</span> PLATFORMS</span><span class="tiny-rule"></span><span class="section-number">03 / 03</span></div>
           <div class="platform-heading"><div><h2 id="platforms-title">Your next screen<br /><span class="muted-heading">is waiting.</span></h2></div><p>Start on Android today. More ways to experience CineVault are on the horizon.</p></div>
           <div class="platform-grid">
             <article class="platform-card available"><div class="platform-card-top"><span class="platform-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg></span><span class="status status-live"><span aria-hidden="true"></span> AVAILABLE NOW</span></div><div class="platform-info"><h3>Android Mobile</h3><p>Download the latest stable CineVault release directly from our GitHub Releases.</p></div><a class="platform-link apk-link" href="https://github.com/itzSNSR/CineVault/releases/download/v6.0/CineVault-v6.0.apk" aria-label="Download the latest CineVault APK for Android">Get APK <span aria-hidden="true">↗</span></a></article>
@@ -148,9 +234,57 @@
       <section class="faq-section" aria-labelledby="faq-title"><div class="container faq-container"><div><span class="section-label">GOOD TO KNOW</span><h2 id="faq-title">A few quick<br />answers.</h2></div><div class="faq-list"><details><summary>How do I install CineVault on Android?<span class="plus" aria-hidden="true">+</span></summary><div class="faq-answer">Tap Download APK to download the latest available Android installer directly. If the download fails, use the GitHub release backup link and choose the APK under Assets. Open the downloaded APK on your Android device and follow the prompts. Android may ask you to allow installs from that source. Only enable this for sources you trust.</div></details><details><summary>What version of Android do I need?<span class="plus" aria-hidden="true">+</span></summary><div class="faq-answer">CineVault currently supports Android 7.0 or newer.</div></details><details><summary>Can I use CineVault on Android TV or a browser?<span class="plus" aria-hidden="true">+</span></summary><div class="faq-answer">Not yet. Android TV and web streaming are both coming soon — the Android mobile app is the only available build today.</div></details><details><summary>Is CineVault open source?<span class="plus" aria-hidden="true">+</span></summary><div class="faq-answer">Yes. The CineVault Android app source is available on <a href="https://github.com/itzSNSR/CineVault" target="_blank" rel="noopener noreferrer">GitHub</a> under the MIT License.</div></details></div></div></section>
     </main>
 
-    <footer class="site-footer"><div class="container"><div class="footer-upper"><div class="footer-brand"><a class="brand" href="#top"><span class="brand-icon"><img src="assets/cv-mark.svg" alt="" width="44" height="44" loading="lazy" decoding="async" /></span><span class="brand-word">Cine<span>Vault</span><small>BY SNSR</small></span></a><p>More stories. More music. One universe.</p></div><div class="footer-links"><div><strong>Explore</strong><a href="#discover">Discover</a><a href="#features">Features</a><a href="#platforms">Platforms</a></div><div><strong>Connect</strong><a href="https://github.com/itzSNSR/CineVault" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://github.com/itzSNSR/CineVault/releases" target="_blank" rel="noopener noreferrer">Releases ↗</a><a href="https://t.me/+q5bGgCcZcFpiNWQ1" target="_blank" rel="noopener noreferrer">Telegram ↗</a></div></div></div><div class="footer-lower"><p>© <span id="year">2026</span> CineVault by SNSR. Made with <span class="love">♥</span> for entertainment.</p><p class="footer-disclaimer">Independent, open-source client. Not affiliated with any streaming service. Availability depends on third-party providers and your region.</p></div></div></footer>
+    <footer class="site-footer"><div class="container"><div class="footer-upper"><div class="footer-brand"><a class="brand" href="#top"><span class="brand-icon"><img src="assets/cv-mark.svg" alt="" width="44" height="44" loading="lazy" decoding="async" /></span><span class="brand-word">Cine<span class="morph"><span>Vault</span><span aria-hidden="true">Music</span></span><small>BY SNSR</small></span></a><p>More stories. More music. One universe.</p></div><div class="footer-links"><div><strong>Explore</strong><a href="#discover">Discover</a><a href="#features">Features</a><a href="#platforms">Platforms</a></div><div><strong>Connect</strong><a href="https://github.com/itzSNSR/CineVault" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://github.com/itzSNSR/CineVault/releases" target="_blank" rel="noopener noreferrer">Releases ↗</a><a href="https://t.me/+q5bGgCcZcFpiNWQ1" target="_blank" rel="noopener noreferrer">Telegram ↗</a></div></div></div><div class="footer-lower"><p>© <span id="year">2026</span> CineVault by SNSR. Made with <span class="love">♥</span> for entertainment.</p><p class="footer-disclaimer">Independent, open-source client. Not affiliated with any streaming service. Availability depends on third-party providers and your region.</p></div></div></footer>
   </div>
   <script src="script.js?v=20261224-direct-apk-v2" defer></script>
   <script src="cursor.js" defer></script>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const modes = document.querySelector('.modes');
+      const buttons = modes.querySelectorAll('.switcher button');
+      const cycle = modes.querySelector('.cycle');
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const labels = [
+        ['.float-watch strong','Pick up where you left off','Crossfade'],
+        ['.float-watch small','Continue watching','Blend the next song'],
+        ['.float-icon','▶','♫'],
+        ['.float-live strong','Live TV','Live radio'],
+        ['.float-live small','Your channels, your way','Find your station']
+      ];
+      function show(music) {
+        root.classList.toggle('music', music);
+        buttons.forEach((b,i) => b.setAttribute('aria-pressed', String(Boolean(i) === music)));
+        document.querySelectorAll('.morph,.hero-description').forEach(pair => {
+          pair.firstElementChild.setAttribute('aria-hidden', String(music));
+          pair.lastElementChild.setAttribute('aria-hidden', String(!music));
+        });
+        labels.forEach(([selector,movieText,musicText]) => {
+          document.querySelector(selector).textContent = music ? musicText : movieText;
+        });
+        document.querySelector('.hero-art').setAttribute('aria-label', music ?
+          'Illustration of the CineMusic player' : 'Illustration of the CineVault movie screen');
+      }
+      let timer;
+      function autoplay(on) {
+        clearInterval(timer);
+        timer = on ? setInterval(() => {
+          if (!document.hidden && modes.getBoundingClientRect().bottom > 0)
+            show(!root.classList.contains('music'));
+        }, 7500) : null;
+        cycle.classList.toggle('playing', on);
+        cycle.title = on ? 'Pause slideshow' : 'Play slideshow';
+        cycle.setAttribute('aria-label', cycle.title);
+      }
+      buttons.forEach((button,i) => button.addEventListener('click', () => {
+        autoplay(false);
+        show(i === 1);
+      }));
+      cycle.addEventListener('click', () => autoplay(!timer));
+      motion.addEventListener('change', () => autoplay(false));
+      modes.hidden = false;
+      autoplay(!motion.matches);
+    })();
+  </script>
 </body>
 </html>
