@@ -1,3 +1,5 @@
+<!-- <meta name="robots" content="noindex, nofollow"> -->
+
 # CineVault — Official Download Website
 
 The official landing page for **CineVault by SNSR**, the Android app for movies, series,
