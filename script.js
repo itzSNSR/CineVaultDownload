@@ -2,9 +2,9 @@
 (function () {
   'use strict';
 
-  var REPO = 'https://github.com/itzSNSR/CineVault';
-  var MANIFEST_URL = 'https://raw.githubusercontent.com/itzSNSR/CineVault/main/version.json';
-  var RELEASE_API = 'https://api.github.com/repos/itzSNSR/CineVault/releases/latest';
+  var REPO = 'https://gitlab.com/cinevault/CineVault';
+  var MANIFEST_URL = 'https://gitlab.com/api/v4/projects/cinevault%2FCineVault/repository/files/version.json/raw?ref=main';
+  var RELEASE_API = 'https://gitlab.com/api/v4/projects/cinevault%2FCineVault/releases/permalink/latest';
   var MIN_ANDROID = 'Android 7.0 or newer';
 
   function setText(el, text) {
@@ -154,10 +154,10 @@
     });
   }
 
-  /* Use the published APK as the main download. Release pages are explicit backups. */
+  /* Use the published GitLab APK permalink as the main download. Release pages are explicit backups. */
   var versionPill = document.getElementById('hero-version');
   var versionMeta = document.getElementById('latest-version');
-  var apkPattern = /^https:\/\/github\.com\/itzSNSR\/CineVault\/releases\/download\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.apk$/;
+  var apkPattern = /^https:\/\/gitlab\.com\/cinevault\/CineVault\/-\/releases\/[A-Za-z0-9._-]+\/downloads\/[A-Za-z0-9._-]+\.apk$/;
 
   function setDownload(url, version) {
     if (typeof url !== 'string' || !apkPattern.test(url)) return false;
@@ -173,25 +173,23 @@
   }
 
   function applyRelease(release) {
-    if (!release || release.draft || release.prerelease ||
+    if (!release || release.upcoming_release ||
         typeof release.tag_name !== 'string') return false;
     var version = release.tag_name.replace(/^v/i, '');
-    var assets = Array.isArray(release.assets) ? release.assets : [];
-    var apks = assets.filter(function (asset) {
-      return asset && asset.state === 'uploaded' && asset.size > 0 &&
-        typeof asset.name === 'string' && /\.apk$/i.test(asset.name) &&
-        typeof asset.browser_download_url === 'string' &&
-        asset.browser_download_url === REPO + '/releases/download/' +
-          encodeURIComponent(release.tag_name) + '/' + encodeURIComponent(asset.name);
+    var links = release.assets && Array.isArray(release.assets.links) ? release.assets.links : [];
+    var apks = links.filter(function (link) {
+      var candidate = link && (link.direct_asset_url || link.url);
+      return link && typeof link.name === 'string' && /\.apk$/i.test(link.name) &&
+        typeof candidate === 'string' && apkPattern.test(candidate);
     });
-    var universal = apks.filter(function (asset) { return /universal/i.test(asset.name); });
-    var exact = apks.filter(function (asset) {
-      return asset.name.toLowerCase() === ('CineVault-v' + version + '.apk').toLowerCase();
+    var universal = apks.filter(function (link) { return /universal/i.test(link.name); });
+    var exact = apks.filter(function (link) {
+      return link.name.toLowerCase() === ('CineVault-v' + version + '.apk').toLowerCase();
     });
     var apk = universal.length === 1 ? universal[0] :
       (exact.length === 1 ? exact[0] : (apks.length === 1 ? apks[0] : null));
     if (!apk) return false;
-    return setDownload(apk.browser_download_url, version);
+    return setDownload(apk.direct_asset_url || apk.url, version);
   }
 
   function getJson(url, headers) {
@@ -213,7 +211,7 @@
   }
 
   if (window.fetch) {
-    getJson(RELEASE_API, { Accept: 'application/vnd.github+json' })
+    getJson(RELEASE_API)
       .then(function (release) {
         if (!applyRelease(release)) throw new Error('No unambiguous Android APK');
       })
@@ -222,6 +220,6 @@
           if (manifest) setDownload(manifest.downloadUrl, manifest.versionName);
         });
       })
-      .catch(function () { /* Keep the static APK and explicit release-page backup. */ });
+      .catch(function () { /* Keep the static GitLab APK and explicit release-page backup. */ });
   }
 })();
